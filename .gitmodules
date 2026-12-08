@@ -61,9 +61,6 @@
 [submodule "pack/common/start/snacks.nvim"]
 	path = pack/common/start/snacks.nvim
 	url = https://github.com/folke/snacks.nvim.git
-[submodule "pack/ai/start/windsurf"]
-	path = pack/ai/start/windsurf
-	url = https://github.com/Exafunction/windsurf.nvim.git
 [submodule "pack/lsp/start/lspkind"]
 	path = pack/lsp/start/lspkind
 	url = https://github.com/onsails/lspkind.nvim.git

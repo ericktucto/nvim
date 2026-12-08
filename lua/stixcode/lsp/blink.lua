@@ -1,11 +1,3 @@
-require("codeium").setup({
-  enable_cmp_source = false,
-  virtual_text = {
-    enabled = false
-  },
-  default_filetype_enabled = true,
-})
-
 local lspkind = require('lspkind')
 local cmp = require('blink.cmp')
 cmp.setup({
@@ -33,10 +25,6 @@ cmp.setup({
           kind_icon = {
             text = function (ctx)
               local icon = lspkind.symbol_map[ctx.kind] or ctx.kind_icon or ""
-
-              if ctx.source_name == "codeium" or ctx.source_name == "Codeium" then
-                icon = ""
-              end
 
               if ctx.kind == "Emmet"
                   or ctx.source_name == "emmet"
@@ -71,10 +59,6 @@ cmp.setup({
             text = function (ctx)
               local kind = ctx.kind or ""
 
-              if ctx.source_name == "codeium" or ctx.source_name == "Codeium" then
-                kind = "Codeium"
-              end
-
               return "(" .. kind .. ") " .. ctx.source_name
             end,
             highlight = "BlinkCmpKindText"
@@ -98,10 +82,7 @@ cmp.setup({
     },
   },
   sources = {
-    default = { 'lsp', 'path', 'snippets', 'buffer', 'codeium' },
-    providers = {
-      codeium = { name = "Codeium", module = "codeium.blink", async = true },
-    },
+    default = { 'lsp', 'path', 'snippets', 'buffer' },
   },
   fuzzy = {
     implementation = "prefer_rust_with_warning"

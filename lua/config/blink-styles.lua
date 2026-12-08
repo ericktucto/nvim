@@ -280,13 +280,6 @@ function M.setup()
     fg = "#11111b",
     bold = true,
   })
-
-  -- Codeium
-  hl("BlinkCmpKindIconCodeium", {
-    bg = "#1e66f5",
-    fg = "#ffffff",
-    bold = true,
-  })
 end
 
 -- Reaplica los colores si cambias de colorscheme
