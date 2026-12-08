@@ -5,7 +5,7 @@ require("gitblame").setup({
   message_template = '  <sha> • <date> • <author>: <summary> ',
 })
 local bindings = {
-  { "<Leader>b", ":GitBlameToggle<CR>", desc = "Toggle show git blame" }
+  --{ "<Leader>b", ":GitBlameToggle<CR>", desc = "Toggle show git blame" }
 }
 
 for _, item in pairs(bindings) do
