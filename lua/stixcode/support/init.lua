@@ -1,1 +1,1 @@
-require "stixcode.support.flutter"
+--require "stixcode.support.flutter"
