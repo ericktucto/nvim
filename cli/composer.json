@@ -1,0 +1,44 @@
+{
+    "name": "stixcode/cli",
+    "description": "stix: administra las extensiones de Neovim (git submodules en pack/<categoria>/start)",
+    "type": "project",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Erick Tucto"
+        }
+    ],
+    "require": {
+        "php": ">=8.4.1",
+        "anthropic-ai/sdk": "^1.18",
+        "guzzlehttp/guzzle": "^7",
+        "symfony/console": "^8.1",
+        "symfony/process": "^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Stix\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Stix\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "scripts": {
+        "test": "pest",
+        "test:unit": "pest --testsuite=Unit",
+        "test:feature": "pest --testsuite=Feature",
+        "analyse": "phpstan analyse --level=max --no-progress --memory-limit=1G src ../stix"
+    },
+    "require-dev": {
+        "pestphp/pest": "^5.3",
+        "phpstan/phpstan": "^2.1"
+    }
+}

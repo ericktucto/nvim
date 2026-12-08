@@ -1,0 +1,47 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * stix: administra las extensiones de Neovim (git submodules en pack/<categoria>/start).
+ *
+ *   php stix list
+ *   php stix add folke/flash.nvim --category=core
+ *   php stix plugins | show <plugin> [--ai] | doctor
+ *
+ * El código vive en cli/ (composer install -d cli).
+ */
+
+declare(strict_types=1);
+
+use Anthropic\Client;
+use Stix\Ai\CachingExplainer;
+use Stix\Ai\ClaudeExplainer;
+use Stix\Command\AddCommand;
+use Stix\Command\DoctorCommand;
+use Stix\Command\PluginsCommand;
+use Stix\Command\ShowCommand;
+use Symfony\Component\Console\Application;
+
+$autoload = __DIR__ . '/cli/vendor/autoload.php';
+
+if (!is_file($autoload)) {
+    fwrite(STDERR, 'Faltan dependencias. Ejecuta: composer install -d ' . __DIR__ . '/cli' . PHP_EOL);
+    exit(1);
+}
+
+require $autoload;
+
+$app = new Application('stix', '0.1.0');
+$app->addCommand(new AddCommand(defaultRoot: __DIR__));
+$app->addCommand(new PluginsCommand(defaultRoot: __DIR__));
+$app->addCommand(new ShowCommand(
+    defaultRoot: __DIR__,
+    // el cliente de la API se crea solo si se usa --ai
+    explainerFactory: static fn (bool $refresh): CachingExplainer => new CachingExplainer(
+        new ClaudeExplainer(static fn (): Client => new Client()),
+        CachingExplainer::defaultDirectory(),
+        $refresh,
+    ),
+));
+$app->addCommand(new DoctorCommand(defaultRoot: __DIR__));
+$app->run();

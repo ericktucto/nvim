@@ -2,6 +2,10 @@
 /pack/experimental/
 /lua/stixcode/experimental/
 /lua/stixcode/personal/
+# stix (cli/)
+/cli/vendor/
+/cli/.phpunit.cache/
+/cli/.phpunit.result.cache
 # Compiled Lua sources
 luac.out
 
