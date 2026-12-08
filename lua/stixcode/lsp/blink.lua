@@ -107,6 +107,7 @@ vim.lsp.enable("somesass_ls")
 vim.lsp.enable("solargraph")
 vim.lsp.enable("pyright")
 vim.lsp.enable("dartls")
+vim.lsp.enable("rust_analyzer")
 require("stixcode.lsp.java")
 
 -- COMANDS TO LSP
