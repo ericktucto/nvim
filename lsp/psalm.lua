@@ -18,17 +18,6 @@ return {
   root_markers = { 'psalm.xml', 'psalm.xml.dist' },
   -- sin psalm.xml no arranca (si no, psalm fallaría en cada proyecto PHP)
   workspace_required = true,
-  handlers = {
-    ["textDocument/publishDiagnostics"] = function (err, result, ctx, config)
-      if result and result.diagnostics then
-        for _, diagnostic in ipairs(result.diagnostics) do
-          -- Psalm suele enviar tags como userdata/null en 0.12
-          if diagnostic.tags and type(diagnostic.tags) ~= "table" then
-            diagnostic.tags = {}
-          end
-        end
-      end
-      vim.lsp.diagnostic.on_publish_diagnostics(err, result, ctx, config)
-    end,
-  },
+  -- los campos null que manda Psalm 6 (tags, relatedInformation) los quita el
+  -- handler global de lua/stixcode/lsp/diagnostics.lua
 }

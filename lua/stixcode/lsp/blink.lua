@@ -91,6 +91,8 @@ cmp.setup({
 vim.lsp.config("*", {
   capabilities = require("blink.cmp").get_lsp_capabilities(),
 })
+-- quita los campos null de los diagnósticos (rompen open_float); ver el archivo
+require("stixcode.lsp.diagnostics")
 
 -- ACTIVATION LSP
 vim.lsp.enable("lua_ls")
