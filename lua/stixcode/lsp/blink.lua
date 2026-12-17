@@ -99,6 +99,7 @@ vim.lsp.enable("lua_ls")
 --end
 --vim.lsp.enable("phpactor")
 vim.lsp.enable("phpantom")
+vim.lsp.enable("psalm") -- solo en proyectos con psalm.xml (ver lsp/psalm.lua)
 vim.lsp.enable("bashls")
 --vim.lsp.enable("ts_ls")
 vim.lsp.enable({ "vtsls", "vue_ls" })
