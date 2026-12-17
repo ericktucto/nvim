@@ -52,8 +52,9 @@ Descartados: AMPHP (más conceptos para el mismo resultado, porque el trabajo so
       Command/PluginsCommand.php  # tabla por categoría, --json, --outdated (fetch en paralelo)
       Command/ShowCommand.php     # detalle de un plugin y dónde lo usas; --ai con un Explainer perezoso
       Command/DoctorCommand.php   # hallazgos por gravedad; exit 1 si hay errores
-      Command/Concerns/ResolvesRoot.php # --root, --jobs y sugerencias, compartido por los 4 comandos
-      Command/Outcome.php         # resultado de cada extensión (fila de la tabla final)
+      Command/RemoveCommand.php   # avisa usos y riesgos, confirma y quita submódulo, gitdir y carpetas vacías
+      Command/Concerns/ResolvesRoot.php # --root, --jobs y sugerencias, compartido por los 5 comandos
+      Command/Outcome.php         # resultado de cada plugin en add/remove (fila de la tabla final)
       Plugin/PluginSpec.php       # readonly: url, category, name, path(), id()
       Plugin/SpecParser.php       # user/repo o URL → PluginSpec (+ file:// opcional para tests)
       Plugin/InstalledPlugin.php  # un plugin en pack/: estado, commit, fecha, version(), slug()
@@ -75,10 +76,10 @@ Descartados: AMPHP (más conceptos para el mismo resultado, porque el trabajo so
         PromptBuilder.php         # system en español (4 secciones) + datos, config y README
         ClaudeExplainer.php       # claude-haiku-5-5, streaming, effort low; errores de la API en español
         CachingExplainer.php      # caché en ~/.cache/stix/explain/<cat>-<nombre>-<hash>.md
-      Git/Repository.php          # discover(), submodules(), gitlinks(), fetchProcess(), behind(), …
+      Git/Repository.php          # discover(), submodules(), gitlinks(), removeSubmodule(), behind(), …
       Git/GitException.php
       Concurrency/ProcessPool.php # cola de Process, máximo N corriendo, timeouts, stop() reentrante
-      Support/Filesystem.php      # borrado recursivo de clones fallidos o cancelados
+      Support/Filesystem.php      # borrado recursivo (clones fallidos, plugins quitados) y de padres vacíos
     tests/
       Pest.php                    # grupos unit/feature y helpers stixAdd(), stixRun(), tree(), pluginFiles()
       Support/GitSandbox.php      # superproyecto + repos fixture en un tmp; install(), commitFixture(), writeConfig()
@@ -89,11 +90,10 @@ Descartados: AMPHP (más conceptos para el mismo resultado, porque el trabajo so
         Inspect/                  # README, licencias, require, comandos, análisis de una config de ejemplo
         Doctor/DoctorTest.php, Ai/AiTest.php
       Feature/                    # la app de punta a punta: git real, el comando o el binario
-        AddCommandTest.php, PluginsCommandTest.php, ShowCommandTest.php, DoctorCommandTest.php
+        AddCommandTest.php, RemoveCommandTest.php, PluginsCommandTest.php, ShowCommandTest.php, DoctorCommandTest.php
         InventoryTest.php         # los 5 estados con submódulos reales
         Git/RepositoryTest.php
         StixBinaryTest.php        # ejecuta `php stix …` de verdad
-    rm-submodule.sh               # se queda hasta que exista `stix remove`
 ```
 
 ## Comportamiento de `stix add`
@@ -113,6 +113,23 @@ php stix add <repo>... --category=<cat> [--name=<n>] [--jobs=N] [--root=<dir>]
 **Salida:** progreso `[n/total]` por clon y una tabla resumen. El exit code es 0 si todo salió bien, 1 si algo falló y 2 si la entrada es inválida.
 
 **Limpieza:** se borra la carpeta de un clon que falla (y sus padres vacíos). Con Ctrl+C se detiene el pool y se borran los clones sin registrar.
+
+## `stix remove`
+
+```
+php stix remove <plugin>... [--force]          # alias: rm; <plugin> = nombre o categoría/nombre
+```
+
+1. **Resolver:** cada argumento con `Inventory::find` (repetidos cuentan una vez). Si alguno no existe o es ambiguo, no se borra nada.
+2. **Plan:** por cada plugin muestra
+   - **✗ bloqueos**, lo que se perdería para siempre: archivos con cambios sin commitear dentro del plugin, o un clon sin registrar y sin remoto;
+   - **! avisos:** referencias de tu config que dejan de funcionar (las que solo resuelve algún plugin que se quita) y plugins que se quedan y lo requieren al cargarse.
+3. **Confirmación:** con bloqueos y sin `--force`, sale con error sin preguntar. Sin terminal interactiva exige `--force`. Si no, pregunta (por defecto no).
+4. **Borrado, en serie:**
+   - registrado: `git rm -f` (índice, carpeta y `.gitmodules`; queda en el índice para el commit). Si el gitlink ya no estaba en el índice, quita la sección de `.gitmodules` a mano. Luego quita la sección `submodule.<nombre>` de `.git/config`. El nombre sale de `.gitmodules`, no se asume igual a la ruta;
+   - clon sin registrar: borra la carpeta (y su gitlink si quedó en el índice);
+   - en los dos casos borra el gitdir en `.git/modules/<nombre>` y las carpetas que quedan vacías (`pack/<cat>/start`, `pack/<cat>`, y sus equivalentes en `.git/modules`).
+5. **Resumen:** tabla ✓/✗ y la lista de referencias que quedan en tu config (✗ las activas, i las que no se cargan). Exit 1 si algún plugin falla.
 
 ## `stix plugins`, `show` y `doctor`
 
@@ -150,15 +167,19 @@ Prueba manual con red, sin tocar el repo real: `git clone ~/.config/nvim <tmp>/c
 - [x] Validación previa y limpieza de clones fallidos o cancelados (Ctrl+C).
 - [x] Entrada `stix` en la raíz, estilo artisan. Se eliminó `cli/bin/`.
 - [x] Pest con Unit/Feature: 100 tests. PHPStan en nivel max sin errores.
-- [x] Scripts bash borrados (salvo `rm-submodule.sh`).
+- [x] Scripts bash borrados (salvo `rm-submodule.sh`, hasta que existiera `stix remove`).
 
 ## Estado (2026-12-07)
 
 - [x] `php stix plugins` (+ `--json`, `-c`, `--outdated`), `php stix show <plugin>` (+ `--ai`) y `php stix doctor`.
 - [x] Pest: 238 tests. PHPStan en nivel max sin errores (`--memory-limit=1G`; PHPUnit también usa 1G porque los arch tests analizan el SDK).
 
+## Estado (2026-12-08)
+
+- [x] `php stix remove` (+ alias `rm`, `--force`): reemplaza a `rm-submodule.sh`, que se borró.
+- [x] Pest: 252 tests. PHPStan en nivel max sin errores.
+
 ## Próximos pasos
 
-- `stix remove <categoria>/<nombre>...`: port de `rm-submodule.sh`.
 - `doctor`: detectar comandos de plugins que no están instalados (hoy solo ve `require`).
 - `stix update [--jobs]`: `git submodule update --remote --jobs N`, o un pool propio para mostrar progreso.

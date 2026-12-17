@@ -29,7 +29,7 @@ it('php stix list muestra todos los comandos', function () {
 
     expect($process->getExitCode())->toBe(0, $process->getErrorOutput())
         ->and($process->getOutput())->toContain('stix 0.1.0')
-        ->toContain('add')->toContain('plugins')->toContain('show')->toContain('doctor');
+        ->toContain('add')->toContain('remove')->toContain('plugins')->toContain('show')->toContain('doctor');
 });
 
 it('php stix plugins/show/doctor funcionan de punta a punta sin credenciales de la API', function () {

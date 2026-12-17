@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Stix\Command;
 
 /**
- * Resultado de una extensión en `stix add`: una fila de la tabla final.
+ * Resultado de un plugin en `stix add` o `stix remove`: una fila de la tabla final.
  */
 final class Outcome
 {

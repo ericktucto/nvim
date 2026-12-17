@@ -6,6 +6,7 @@
  *
  *   php stix list
  *   php stix add folke/flash.nvim --category=core
+ *   php stix remove windsurf
  *   php stix plugins | show <plugin> [--ai] | doctor
  *
  * El código vive en cli/ (composer install -d cli).
@@ -19,6 +20,7 @@ use Stix\Ai\ClaudeExplainer;
 use Stix\Command\AddCommand;
 use Stix\Command\DoctorCommand;
 use Stix\Command\PluginsCommand;
+use Stix\Command\RemoveCommand;
 use Stix\Command\ShowCommand;
 use Symfony\Component\Console\Application;
 
@@ -33,6 +35,7 @@ require $autoload;
 
 $app = new Application('stix', '0.1.0');
 $app->addCommand(new AddCommand(defaultRoot: __DIR__));
+$app->addCommand(new RemoveCommand(defaultRoot: __DIR__));
 $app->addCommand(new PluginsCommand(defaultRoot: __DIR__));
 $app->addCommand(new ShowCommand(
     defaultRoot: __DIR__,

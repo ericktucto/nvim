@@ -22,8 +22,20 @@ php stix add --help
 ```
 
 Then review with `git status` and commit. Bash completion works with `./stix`
-(the file is executable): `eval "$(./stix completion bash)"`. To remove a
-plugin, for now use `cli/rm-submodule.sh pack/<category>/start/<name>`.
+(the file is executable): `eval "$(./stix completion bash)"`.
+
+## Removing plugins
+```sh
+php stix remove windsurf                 # by name or category/name; asks first
+php stix remove ai/windsurf core/foo -f  # several at once; --force skips the question
+```
+
+Before deleting it lists where your config still uses each plugin and which
+plugins need it. It removes the submodule (index, folder, `.gitmodules`), its
+`.git/config` section, its gitdir in `.git/modules` and the empty category
+folders, leaving the change staged. Without `--force` it refuses to delete
+uncommitted changes inside a plugin or a clone with no remote. Afterwards it
+lists the references left in your config.
 
 ## Inspecting installed plugins
 ```sh

@@ -90,3 +90,35 @@ it('submoduleAdd lanza GitException si git falla', function () {
 it('absorbGitDirs sin rutas no hace nada', function () {
     expect(fn () => $this->repo->absorbGitDirs([]))->not->toThrow(Throwable::class);
 });
+
+describe('submoduleName y removeSubmodule', function () {
+    beforeEach(function () {
+        // un nombre distinto de la ruta, como lo dejaría `git submodule add --name`
+        $this->sandbox->git('clone', '-q', '--', $this->sandbox->url('plugin-a'), 'pack/x/start/a');
+        $this->sandbox->git('submodule', 'add', '-q', '--name', 'mi-plugin', '--', $this->sandbox->url('plugin-a'), 'pack/x/start/a');
+    });
+
+    it('encuentra el nombre del submódulo por su ruta', function () {
+        expect($this->repo->submoduleName('pack/x/start/a'))->toBe('mi-plugin')
+            ->and($this->repo->submoduleName('pack/x/start/otro'))->toBeNull();
+    });
+
+    it('lo quita del índice, de la carpeta, de .gitmodules y de .git/config', function () {
+        $this->repo->removeSubmodule('pack/x/start/a', 'mi-plugin');
+
+        expect($this->repo->submodules())->toBe([])
+            ->and($this->repo->gitlinks('pack'))->toBe([])
+            ->and($this->sandbox->path('pack/x/start/a'))->not->toBeDirectory()
+            ->and($this->sandbox->git('config', '--local', '--name-only', '--list'))->not->toContain('submodule.mi-plugin.');
+    });
+
+    it('limpia .gitmodules aunque el gitlink ya no esté en el índice', function () {
+        $this->sandbox->git('rm', '-q', '-f', '--cached', '--', 'pack/x/start/a');
+        $this->sandbox->git('config', '-f', '.gitmodules', 'submodule.mi-plugin.path', 'pack/x/start/a');
+
+        $this->repo->removeSubmodule('pack/x/start/a', 'mi-plugin');
+
+        expect($this->repo->submodules())->toBe([])
+            ->and($this->sandbox->git('diff', '--cached', '--name-only'))->toContain('.gitmodules');
+    });
+});

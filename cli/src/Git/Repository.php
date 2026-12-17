@@ -71,30 +71,68 @@ final readonly class Repository
      */
     public function submodules(): array
     {
-        if (!is_file($this->absolute('.gitmodules'))) {
-            return [];
-        }
-
-        $output = $this->git(['config', '-f', '.gitmodules', '--get-regexp', '^submodule\..*\.(path|url)$'], [0, 1]);
-
-        /** @var array<string, array{path?: string, url?: string}> $byName */
-        $byName = [];
-        foreach (preg_split('/\R/', trim($output), flags: PREG_SPLIT_NO_EMPTY) ?: [] as $line) {
-            $parts = preg_split('/\s+/', $line, 2);
-            if (!isset($parts[1]) || preg_match('/^submodule\.(.+)\.(path|url)$/', $parts[0], $m) !== 1) {
-                continue;
-            }
-            $byName[$m[1]][$m[2]] = $parts[1];
-        }
-
         $submodules = [];
-        foreach ($byName as $entry) {
+        foreach ($this->gitmodulesEntries() as $entry) {
             if (isset($entry['path'])) {
                 $submodules[rtrim($entry['path'], '/')] = $entry['url'] ?? null;
             }
         }
 
         return $submodules;
+    }
+
+    /**
+     * Nombre del submódulo registrado en $path (su sección en .gitmodules), o
+     * null si no está registrado. `git submodule add` usa la ruta como nombre,
+     * pero no tiene por qué coincidir.
+     */
+    public function submoduleName(string $path): ?string
+    {
+        foreach ($this->gitmodulesEntries() as $name => $entry) {
+            if (isset($entry['path']) && rtrim($entry['path'], '/') === $path) {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Quita el submódulo $name (registrado en $path): `git rm` lo saca del índice,
+     * borra su carpeta y su entrada de .gitmodules, y deja todo listo para el
+     * commit. También borra su sección de .git/config. Su gitdir en
+     * .git/modules queda: ver moduleGitDir().
+     *
+     * @throws GitException
+     */
+    public function removeSubmodule(string $path, string $name): void
+    {
+        $section = "submodule.{$name}";
+
+        if (array_key_exists($path, $this->gitlinks($path))) {
+            $this->git(['rm', '-f', '-q', '--', $path]);
+        }
+
+        // sin gitlink en el índice, git rm no toca .gitmodules
+        if ($this->hasSubmoduleSection($name, '.gitmodules')) {
+            $this->git(['config', '-f', '.gitmodules', '--remove-section', $section]);
+            $this->git(['add', '--', '.gitmodules']);
+        }
+
+        if ($this->hasSubmoduleSection($name)) {
+            $this->git(['config', '--remove-section', $section]);
+        }
+    }
+
+    /**
+     * Saca del índice el gitlink de $path sin tocar su carpeta (para un clon que
+     * quedó en el índice sin estar en .gitmodules).
+     *
+     * @throws GitException
+     */
+    public function untrack(string $path): void
+    {
+        $this->git(['rm', '--cached', '-f', '-q', '--', $path]);
     }
 
     /**
@@ -263,6 +301,57 @@ final readonly class Repository
         }
 
         $this->git(['submodule', 'absorbgitdirs', '--', ...$paths]);
+    }
+
+    /**
+     * Secciones `submodule.<nombre>` de .gitmodules, con su ruta y url.
+     *
+     * @return array<string, array{path?: string, url?: string}> nombre => entrada
+     */
+    private function gitmodulesEntries(): array
+    {
+        if (!is_file($this->absolute('.gitmodules'))) {
+            return [];
+        }
+
+        // exit 1 = no hay coincidencias; no es un error
+        $output = $this->git(['config', '-f', '.gitmodules', '--get-regexp', '^submodule\..*\.(path|url)$'], [0, 1]);
+
+        $entries = [];
+        foreach (preg_split('/\R/', trim($output), flags: PREG_SPLIT_NO_EMPTY) ?: [] as $line) {
+            $parts = preg_split('/\s+/', $line, 2);
+            if (!isset($parts[1]) || preg_match('/^submodule\.(.+)\.(path|url)$/', $parts[0], $m) !== 1) {
+                continue;
+            }
+            $entries[$m[1]][$m[2]] = $parts[1];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * ¿Hay alguna clave `submodule.<name>.*` en .git/config (o en $file)? Los
+     * nombres de submódulo tienen puntos y barras, así que se compara el texto
+     * en vez de armar una expresión regular para git.
+     */
+    private function hasSubmoduleSection(string $name, ?string $file = null): bool
+    {
+        if ($file !== null && !is_file($this->absolute($file))) {
+            return false;
+        }
+
+        $args = $file === null ? ['config', '--local'] : ['config', '-f', $file];
+        $output = $this->git([...$args, '--name-only', '--list'], [0, 1]);
+
+        // git pone en minúsculas la sección y la clave, pero no la subsección (el nombre)
+        $prefix = "submodule.{$name}.";
+        foreach (preg_split('/\R/', $output, flags: PREG_SPLIT_NO_EMPTY) ?: [] as $key) {
+            if (str_starts_with($key, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
